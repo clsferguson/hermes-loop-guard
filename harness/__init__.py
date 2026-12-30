@@ -1,0 +1,1 @@
+"""Isolated test/benchmark harness for the Loop Guard project (Phase 1)."""

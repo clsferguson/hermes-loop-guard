@@ -1,0 +1,35 @@
+{
+  "fixture_id": "loop-guard-synthetic-v3",
+  "schema": "loop-guard-fixture-v3",
+  "schema_doc": "fixtures/schema-v3.md",
+  "files": {
+    "events.json": {
+      "sha256": "fbaedce5a07445df5541b6e4cf832c412db6b9f9f0d331870ec397b8c4a5a40d",
+      "bytes": 32122
+    },
+    "expected.json": {
+      "sha256": "b447668fd11f36a379f5418a33c6cab0c62a046e0fba55e55a6693df19178094",
+      "bytes": 2595
+    }
+  },
+  "episodes": 8,
+  "splits": {
+    "calibration": 5,
+    "holdout": 3
+  },
+  "families": [
+    "denial_spread",
+    "interleaved_owners",
+    "legitimate_waits",
+    "post_denial_irrelevant_writes",
+    "requeue_compaction",
+    "terminal_transition",
+    "varied_targets",
+    "weak_activity"
+  ],
+  "limitations": [
+    "Synthetic: no measured runtime observation behind any episode.",
+    "v3 holdout labels are visible in the tracked fixture; regression/dev only until Vera freezes a blinded holdout.",
+    "Thresholds in expected.json are illustrative; calibration belongs to the Phase 2 implementation gate."
+  ]
+}

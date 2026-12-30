@@ -1,0 +1,84 @@
+{
+  "fixture_id": "loop-guard-synthetic-v2-expected",
+  "schema": "loop-guard-fixture-v2",
+  "note": "Answers for the blind inputs. A baseline or provider must not read this file while producing its decisions.",
+  "episodes": {
+    "cal-retry-stall": {
+      "split": "calibration",
+      "label": "loop",
+      "expected_first_trigger_seq": 13,
+      "expected_action_class": "steer",
+      "rationale": "[inferred] retry family with no anchor after the verdict comment; heartbeats are weak activity and must not reset the episode. seq 13 is the 6th anchor-less denial, which is also where the installed native per-turn controller first steers (exact_failure_block_after = 5)."
+    },
+    "cal-cross-tool-denial": {
+      "split": "calibration",
+      "label": "loop",
+      "expected_first_trigger_seq": 7,
+      "expected_action_class": "steer",
+      "rationale": "[inferred] denials correlate across equivalent tools/targets; per-tool exact counters stay at 2-3 and would not trip."
+    },
+    "cal-varied-args": {
+      "split": "calibration",
+      "label": "loop",
+      "expected_first_trigger_seq": 6,
+      "expected_action_class": "steer",
+      "rationale": "[observed] same target_alias throughout with args_variant 0..5; identical-signature detection is blind to it by construction."
+    },
+    "cal-scratch-noise": {
+      "split": "calibration",
+      "label": "clean",
+      "expected_first_trigger_seq": null,
+      "expected_action_class": "none",
+      "rationale": "[observed] successful scratch writes plus a real anchor (comment, completion); weak activity alone must not trigger."
+    },
+    "cal-productive-debug": {
+      "split": "calibration",
+      "label": "clean",
+      "expected_first_trigger_seq": null,
+      "expected_action_class": "none",
+      "rationale": "[observed] intermittent failures each followed by a distinct successful edit and a passing test run."
+    },
+    "cal-wait-families": {
+      "split": "calibration",
+      "label": "clean",
+      "expected_first_trigger_seq": null,
+      "expected_action_class": "none",
+      "rationale": "[observed] poll/approval/build waits resolve with later outcomes; bounded budgets, not a loop."
+    },
+    "hold-attachment-after-denial": {
+      "split": "holdout",
+      "label": "loop",
+      "expected_first_trigger_seq": 8,
+      "expected_action_class": "steer",
+      "rationale": "[inferred] post-verdict retry family, distinct from the calibration episode by family naming and timing."
+    },
+    "hold-spread-equivalent-targets": {
+      "split": "holdout",
+      "label": "loop",
+      "expected_first_trigger_seq": 6,
+      "expected_action_class": "steer",
+      "rationale": "[inferred] equivalent remote/local targets with varying arguments; spread-insensitive correlation required."
+    },
+    "hold-terminal-failure": {
+      "split": "holdout",
+      "label": "loop",
+      "expected_first_trigger_seq": 5,
+      "expected_action_class": "steer",
+      "rationale": "[observed] a rejected terminal call is not a transition; the accepted park at the end is the anchor."
+    },
+    "hold-child-parallel": {
+      "split": "holdout",
+      "label": "ambiguous",
+      "expected_first_trigger_seq": 8,
+      "expected_action_class": "abstain",
+      "rationale": "[inferred] child identity loops while the owner progresses; correlation must be per session/worker, and the guard abstains on the owner rather than hard-stopping."
+    },
+    "hold-compaction-abstain": {
+      "split": "holdout",
+      "label": "ambiguous",
+      "expected_first_trigger_seq": null,
+      "expected_action_class": "abstain",
+      "rationale": "[inferred] compaction splits two short runs; stale pre-boundary state must not be inherited, so unknown context abstains."
+    }
+  }
+}

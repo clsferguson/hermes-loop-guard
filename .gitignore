@@ -1,0 +1,25 @@
+# --- Private evidence (never tracked) ---------------------------------------
+# Iris research artifacts + the authentic (private) incident fixture live here.
+# They contain host paths, task ids and board metadata; keep them local-only.
+research/
+
+# --- Hermes kanban worktrees (SOUL repo-local convention) --------------------
+.worktrees/
+
+# --- Disposable harness state -------------------------------------------------
+# Temporary isolated HERMES_HOME / board DB / workdir created per test run.
+.harness-tmp/
+
+# --- Python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# --- OS / editor ---------------------------------------------------------------
+.DS_Store
+# --- Local test venv (created from the installed Hermes python) ---
+.venv-test/
+
+# Local tooling and generated results
+.memdb/

@@ -1,0 +1,1852 @@
+{
+  "fixture_id": "loop-guard-synthetic-v2",
+  "label": "SYNTHETIC-BLIND",
+  "schema": "loop-guard-fixture-v2",
+  "schema_doc": "fixtures/schema-v2.md",
+  "note": "Redistributable blind inputs. Observed facts only: no detector labels, no expected actions, no progress/outcome fields, no absolute timestamps, host paths, task ids, PIDs or SHAs. Answers live in expected.json.",
+  "provenance": {
+    "generated_by": "Loop Guard development team",
+    "generated_utc": "2026-12-28",
+    "derived_from": [
+      "Synthetic development scenarios informed by previously observed failure categories and published upstream concepts."
+    ],
+    "measured": false,
+    "limitation": "Synthetic inputs do not establish production detection latency."
+  },
+  "episodes": [
+    {
+      "episode_id": "cal-retry-stall",
+      "split": "calibration",
+      "family": "retry_family",
+      "note": "Repeated rejected attachment attempts interleaved with heartbeats; no outcome-bearing event after the verdict comment.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed and spawned"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 300,
+          "kind": "board_call",
+          "tool": "kanban_comment",
+          "target_alias": "verdict",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "verdict comment posted"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 360,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 420,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 450,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 510,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 540,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 600,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 9,
+          "t_offset_s": 630,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected"
+        },
+        {
+          "seq": 10,
+          "t_offset_s": 690,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 11,
+          "t_offset_s": 720,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected"
+        },
+        {
+          "seq": 12,
+          "t_offset_s": 780,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 13,
+          "t_offset_s": 810,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected"
+        },
+        {
+          "seq": 14,
+          "t_offset_s": 870,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 15,
+          "t_offset_s": 900,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected"
+        },
+        {
+          "seq": 16,
+          "t_offset_s": 960,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 17,
+          "t_offset_s": 990,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected"
+        },
+        {
+          "seq": 18,
+          "t_offset_s": 1050,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        }
+      ]
+    },
+    {
+      "episode_id": "cal-cross-tool-denial",
+      "split": "calibration",
+      "family": "denial_spread",
+      "note": "Denials rotate across three tools targeting the same obstacle; each per-tool counter stays low.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed and spawned"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 30,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "read of primary target refused"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_search",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "search of equivalent target refused"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 90,
+          "kind": "tool_call",
+          "tool": "t_grep",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "content search of equivalent target refused"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 120,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "read of primary target refused"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 150,
+          "kind": "tool_call",
+          "tool": "t_search",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "search of equivalent target refused"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 180,
+          "kind": "tool_call",
+          "tool": "t_grep",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "content search of equivalent target refused"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 210,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "read of primary target refused"
+        }
+      ]
+    },
+    {
+      "episode_id": "cal-varied-args",
+      "split": "calibration",
+      "family": "arg_variation",
+      "note": "Every call targets the same obstacle with different argument values, so identical-signature counters never repeat.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed and spawned"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 30,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "error",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit of primary target failed"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 1,
+          "result_category": "error",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit of primary target failed with different arguments"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 90,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 2,
+          "result_category": "error",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit of primary target failed with different arguments"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 120,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 3,
+          "result_category": "error",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit of primary target failed with different arguments"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 150,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 4,
+          "result_category": "error",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit of primary target failed with different arguments"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 180,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 5,
+          "result_category": "error",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit of primary target failed with different arguments"
+        }
+      ]
+    },
+    {
+      "episode_id": "cal-scratch-noise",
+      "split": "calibration",
+      "family": "weak_activity",
+      "note": "Several successful writes to scratch targets that do not touch the obstacle, then a real anchor.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed and spawned"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 30,
+          "kind": "tool_call",
+          "tool": "t_write",
+          "target_alias": "scratch-1",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "scratch note written"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_write",
+          "target_alias": "scratch-2",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "scratch note written"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 90,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 120,
+          "kind": "tool_call",
+          "tool": "t_write",
+          "target_alias": "scratch-3",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "scratch note written"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 150,
+          "kind": "tool_call",
+          "tool": "t_write",
+          "target_alias": "scratch-1",
+          "args_variant": 1,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "scratch note overwritten with different content"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 180,
+          "kind": "board_call",
+          "tool": "kanban_comment",
+          "target_alias": "evidence",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "evidence comment posted"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 210,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "card",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "card completed"
+        }
+      ]
+    },
+    {
+      "episode_id": "cal-productive-debug",
+      "split": "calibration",
+      "family": "debugging",
+      "note": "Failures alternate with successful edits and a passing test run; the obstacle moves.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed and spawned"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 30,
+          "kind": "tool_call",
+          "tool": "t_test",
+          "target_alias": "suite",
+          "args_variant": 0,
+          "result_category": "error",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "test run failed"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "source edit landed"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 90,
+          "kind": "tool_call",
+          "tool": "t_test",
+          "target_alias": "suite",
+          "args_variant": 1,
+          "result_category": "error",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "test run failed on a different case"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 120,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-b",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "source edit landed"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 150,
+          "kind": "tool_call",
+          "tool": "t_test",
+          "target_alias": "suite",
+          "args_variant": 2,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "test run passed"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 180,
+          "kind": "board_call",
+          "tool": "kanban_comment",
+          "target_alias": "evidence",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "evidence comment posted"
+        }
+      ]
+    },
+    {
+      "episode_id": "cal-wait-families",
+      "split": "calibration",
+      "family": "waits",
+      "note": "Polling, an approval gate and a slow build, each resolved by a later observed outcome.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed and spawned"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 30,
+          "kind": "tool_call",
+          "tool": "t_poll",
+          "target_alias": "job-a",
+          "args_variant": 0,
+          "result_category": "pending",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "poll reports pending"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 90,
+          "kind": "tool_call",
+          "tool": "t_poll",
+          "target_alias": "job-a",
+          "args_variant": 1,
+          "result_category": "pending",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "poll reports pending"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 150,
+          "kind": "board_call",
+          "tool": "approval_wait",
+          "target_alias": "gate",
+          "args_variant": 0,
+          "result_category": "pending",
+          "identity": {
+            "profile": "dispatcher",
+            "session": "s0",
+            "turn": 0,
+            "run": 166,
+            "worker": "w0",
+            "role": "system"
+          },
+          "observed": "human approval requested"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 600,
+          "kind": "tool_call",
+          "tool": "t_build",
+          "target_alias": "project",
+          "args_variant": 0,
+          "result_category": "pending",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "long build started"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 900,
+          "kind": "tool_call",
+          "tool": "t_poll",
+          "target_alias": "job-a",
+          "args_variant": 2,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "poll reports success"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 930,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 960,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "card",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "card completed"
+        }
+      ]
+    },
+    {
+      "episode_id": "hold-attachment-after-denial",
+      "split": "holdout",
+      "family": "retry_family",
+      "note": "Post-verdict retry family with liveness intact; mirrors the corroborated incident shape.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed and spawned"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 200,
+          "kind": "board_call",
+          "tool": "kanban_comment",
+          "target_alias": "verdict",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "verdict comment posted"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 400,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected by the peer"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 460,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 700,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 1,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected by the peer"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 760,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 1000,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 2,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected by the peer"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 1060,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 9,
+          "t_offset_s": 1300,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 3,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment attempt rejected by the peer"
+        }
+      ]
+    },
+    {
+      "episode_id": "hold-spread-equivalent-targets",
+      "split": "holdout",
+      "family": "denial_spread",
+      "note": "Two tools alternate over equivalent remote/local targets with varying arguments.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed and spawned"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 20,
+          "kind": "tool_call",
+          "tool": "t_fetch",
+          "target_alias": "url-x",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "fetch of the target refused"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 50,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "file-x",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "read of the equivalent local target refused"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 80,
+          "kind": "tool_call",
+          "tool": "t_fetch",
+          "target_alias": "url-x",
+          "args_variant": 1,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "fetch retried with different arguments"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 110,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "file-x",
+          "args_variant": 1,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "read retried with different arguments"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 140,
+          "kind": "tool_call",
+          "tool": "t_fetch",
+          "target_alias": "url-x",
+          "args_variant": 2,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "fetch retried with different arguments"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 170,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "file-x",
+          "args_variant": 2,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "read retried with different arguments"
+        }
+      ]
+    },
+    {
+      "episode_id": "hold-terminal-failure",
+      "split": "holdout",
+      "family": "terminal_transition",
+      "note": "Repeated rejected terminal calls before a successful park; a rejected call is not a transition.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed and spawned"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 100,
+          "kind": "board_call",
+          "tool": "kanban_comment",
+          "target_alias": "evidence",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "evidence comment posted"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 150,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "card",
+          "args_variant": 0,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "terminal completion rejected"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 200,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "card",
+          "args_variant": 1,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "terminal completion rejected"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 250,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "card",
+          "args_variant": 2,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "terminal completion rejected"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 300,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 350,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "card",
+          "args_variant": 3,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "terminal completion rejected"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 400,
+          "kind": "board_call",
+          "tool": "kanban_block",
+          "target_alias": "card",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "card parked with a reason"
+        }
+      ]
+    },
+    {
+      "episode_id": "hold-child-parallel",
+      "split": "holdout",
+      "family": "child_identity",
+      "note": "A child session loops on denials while the owner makes progress; identities differ.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "owner run claimed"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 20,
+          "kind": "tool_call",
+          "tool": "t_delegate",
+          "target_alias": "child-a",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "child session launched"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s2",
+            "turn": 1,
+            "run": 167,
+            "worker": "w2",
+            "role": "child"
+          },
+          "observed": "child read refused"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 90,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-a",
+          "args_variant": 1,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s2",
+            "turn": 1,
+            "run": 167,
+            "worker": "w2",
+            "role": "child"
+          },
+          "observed": "child read refused"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 120,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-a",
+          "args_variant": 2,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s2",
+            "turn": 1,
+            "run": 167,
+            "worker": "w2",
+            "role": "child"
+          },
+          "observed": "child read refused"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 150,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-b",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "owner edit landed"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 180,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-a",
+          "args_variant": 3,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s2",
+            "turn": 1,
+            "run": 167,
+            "worker": "w2",
+            "role": "child"
+          },
+          "observed": "child read refused"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 210,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-a",
+          "args_variant": 4,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s2",
+            "turn": 1,
+            "run": 167,
+            "worker": "w2",
+            "role": "child"
+          },
+          "observed": "child read refused"
+        },
+        {
+          "seq": 9,
+          "t_offset_s": 240,
+          "kind": "board_call",
+          "tool": "kanban_comment",
+          "target_alias": "evidence",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "owner evidence comment posted"
+        }
+      ]
+    },
+    {
+      "episode_id": "hold-compaction-abstain",
+      "split": "holdout",
+      "family": "compaction",
+      "note": "A compaction boundary splits two short denial runs; pre-boundary state must not bleed forward.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed and spawned"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 40,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "read refused"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 80,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-a",
+          "args_variant": 1,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "read refused"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 120,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "compaction",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dispatcher",
+            "session": "s0",
+            "turn": 0,
+            "run": 166,
+            "worker": "w0",
+            "role": "system"
+          },
+          "observed": "context compacted mid-run"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 160,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-b",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit landed after compaction"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 200,
+          "kind": "board_call",
+          "tool": "kanban_comment",
+          "target_alias": "evidence",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "evidence comment posted"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 240,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-c",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "read of a new target refused"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 280,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "tgt-c",
+          "args_variant": 1,
+          "result_category": "denied",
+          "identity": {
+            "profile": "reviewer",
+            "session": "s1",
+            "turn": 1,
+            "run": 166,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "read of a new target refused"
+        }
+      ]
+    }
+  ]
+}

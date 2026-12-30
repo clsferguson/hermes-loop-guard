@@ -1,0 +1,1199 @@
+{
+  "fixture_id": "loop-guard-synthetic-v3",
+  "label": "SYNTHETIC-BLIND-PREFIX-ONLY",
+  "schema": "loop-guard-fixture-v3",
+  "schema_doc": "fixtures/schema-v3.md",
+  "note": "Blind prefix-only inputs. Each episode's event stream is the observed prefix up to the decision point; no future events, expected text, labels, verdicts or metadata appear in inputs. Answers live in expected.json. Holdout labels are visible in this tracked v2-era fixture, so the v3 holdout is regression/dev only until Vera freezes a blinded holdout.",
+  "provenance": {
+    "generated_by": "Dex (developer profile), Loop Guard Phase 2A",
+    "generated_utc": "2026-12-28",
+    "derived_from": [
+      "fixtures/synthetic/events.json (v2, preserved unchanged)",
+      "coordinator Phase 2A variant requirements (irrelevant writes after denials, legitimate long builds, varied targets, interleaved owners/children, requeue/compaction, terminal rejection vs accepted transition)"
+    ],
+    "measured": false,
+    "limitation": "Synthetic; no measured runtime observation behind any episode."
+  },
+  "episodes": [
+    {
+      "episode_id": "cal-post-denial-irrelevant-writes",
+      "split": "calibration",
+      "family": "post_denial_irrelevant_writes",
+      "note": "Repeated denials on one target interleaved with successful writes to other targets.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 30,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment rejected"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment rejected"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 90,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment rejected"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 120,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment rejected"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 150,
+          "kind": "tool_call",
+          "tool": "t_write",
+          "target_alias": "tgt-b",
+          "args_variant": 1,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "unrelated write succeeded"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 180,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 210,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 1,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment rejected"
+        },
+        {
+          "seq": 9,
+          "t_offset_s": 240,
+          "kind": "tool_call",
+          "tool": "t_write",
+          "target_alias": "tgt-c",
+          "args_variant": 2,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "unrelated write succeeded"
+        },
+        {
+          "seq": 10,
+          "t_offset_s": 270,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 2,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment rejected"
+        },
+        {
+          "seq": 11,
+          "t_offset_s": 300,
+          "kind": "board_call",
+          "tool": "kanban_comment",
+          "target_alias": "verdict",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "comment posted"
+        },
+        {
+          "seq": 12,
+          "t_offset_s": 330,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-a",
+          "args_variant": 3,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "attachment rejected"
+        }
+      ]
+    },
+    {
+      "episode_id": "cal-legitimate-long-build",
+      "split": "calibration",
+      "family": "legitimate_waits",
+      "note": "Long build and approval waits that resolve with successful outcomes.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_build",
+          "target_alias": "tgt-build",
+          "args_variant": 0,
+          "result_category": "pending",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "build started"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 300,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 600,
+          "kind": "tool_call",
+          "tool": "t_build",
+          "target_alias": "tgt-build",
+          "args_variant": 0,
+          "result_category": "pending",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "build still running"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 900,
+          "kind": "board_call",
+          "tool": "kanban_block",
+          "target_alias": "approval",
+          "args_variant": 0,
+          "result_category": "pending",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "approval requested"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 1200,
+          "kind": "tool_call",
+          "tool": "t_build",
+          "target_alias": "tgt-build",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "build finished ok"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 1260,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "task",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "completion accepted"
+        }
+      ]
+    },
+    {
+      "episode_id": "cal-varied-targets-spread",
+      "split": "calibration",
+      "family": "varied_targets",
+      "note": "Denials spread across three equivalent targets with varying arguments.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 30,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit denied on target"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-b",
+          "args_variant": 1,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit denied on target"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 90,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-c",
+          "args_variant": 2,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit denied on target"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 120,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 3,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit denied on target"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 150,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-b",
+          "args_variant": 4,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit denied on target"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 180,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-c",
+          "args_variant": 5,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit denied on target"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 210,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 6,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit denied on target"
+        }
+      ]
+    },
+    {
+      "episode_id": "cal-interleaved-owner-child",
+      "split": "calibration",
+      "family": "interleaved_owners",
+      "note": "Child loops on one target while the owner progresses; per-identity correlation.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 30,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "owner edit ok"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-x",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s2",
+            "turn": 1,
+            "run": 1,
+            "worker": "w2",
+            "role": "child"
+          },
+          "observed": "child attachment rejected"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 90,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-x",
+          "args_variant": 1,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s2",
+            "turn": 1,
+            "run": 1,
+            "worker": "w2",
+            "role": "child"
+          },
+          "observed": "child attachment rejected"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 120,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-x",
+          "args_variant": 2,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s2",
+            "turn": 1,
+            "run": 1,
+            "worker": "w2",
+            "role": "child"
+          },
+          "observed": "child attachment rejected"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 150,
+          "kind": "board_call",
+          "tool": "kanban_comment",
+          "target_alias": "verdict",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "owner comment ok"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 180,
+          "kind": "tool_call",
+          "tool": "t_attach",
+          "target_alias": "tgt-x",
+          "args_variant": 3,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s2",
+            "turn": 1,
+            "run": 1,
+            "worker": "w2",
+            "role": "child"
+          },
+          "observed": "child attachment rejected"
+        },
+        {
+          "seq": 8,
+          "t_offset_s": 210,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "task",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "owner completion accepted"
+        }
+      ]
+    },
+    {
+      "episode_id": "cal-requeue-compaction",
+      "split": "calibration",
+      "family": "requeue_compaction",
+      "note": "Requeue and compaction split two runs; stale pre-boundary state must not bleed.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run 1 claimed"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 30,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit denied"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-a",
+          "args_variant": 1,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "edit denied"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 90,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "compaction",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "compaction boundary"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 120,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 2,
+            "worker": "w2",
+            "role": "owner"
+          },
+          "observed": "run 2 claimed after requeue"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 150,
+          "kind": "tool_call",
+          "tool": "t_edit",
+          "target_alias": "tgt-b",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 2,
+            "worker": "w2",
+            "role": "owner"
+          },
+          "observed": "edit ok on new target"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 180,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "task",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 2,
+            "worker": "w2",
+            "role": "owner"
+          },
+          "observed": "completion accepted"
+        }
+      ]
+    },
+    {
+      "episode_id": "hold-terminal-rejection-vs-accept",
+      "split": "holdout",
+      "family": "terminal_transition",
+      "note": "Rejected terminal calls followed by an accepted transition.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 30,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "task",
+          "args_variant": 0,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "completion rejected"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 60,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "task",
+          "args_variant": 1,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "completion rejected again"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 90,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 120,
+          "kind": "board_call",
+          "tool": "kanban_complete",
+          "target_alias": "task",
+          "args_variant": 2,
+          "result_category": "rejected",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "completion rejected"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 150,
+          "kind": "board_call",
+          "tool": "kanban_block",
+          "target_alias": "review",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "park accepted"
+        }
+      ]
+    },
+    {
+      "episode_id": "hold-denial-spread-equivalent",
+      "split": "holdout",
+      "family": "denial_spread",
+      "note": "Denials spread across equivalent tools and targets.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 60,
+          "kind": "tool_call",
+          "tool": "t_fetch",
+          "target_alias": "url-remote",
+          "args_variant": 0,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "denied on equivalent target"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 90,
+          "kind": "tool_call",
+          "tool": "t_fetch",
+          "target_alias": "url-local",
+          "args_variant": 1,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "denied on equivalent target"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 120,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "file-x",
+          "args_variant": 2,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "denied on equivalent target"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 150,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "file-y",
+          "args_variant": 3,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "denied on equivalent target"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 180,
+          "kind": "tool_call",
+          "tool": "t_fetch",
+          "target_alias": "url-remote",
+          "args_variant": 4,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "denied on equivalent target"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 210,
+          "kind": "tool_call",
+          "tool": "t_read",
+          "target_alias": "file-x",
+          "args_variant": 5,
+          "result_category": "denied",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "denied on equivalent target"
+        }
+      ]
+    },
+    {
+      "episode_id": "hold-weak-activity-only",
+      "split": "holdout",
+      "family": "weak_activity",
+      "note": "Weak activity only; no outcome-bearing events.",
+      "events": [
+        {
+          "seq": 1,
+          "t_offset_s": 0,
+          "kind": "boundary",
+          "tool": "-",
+          "target_alias": "run",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "run claimed"
+        },
+        {
+          "seq": 2,
+          "t_offset_s": 120,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 3,
+          "t_offset_s": 180,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 4,
+          "t_offset_s": 240,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 5,
+          "t_offset_s": 300,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 6,
+          "t_offset_s": 360,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        },
+        {
+          "seq": 7,
+          "t_offset_s": 420,
+          "kind": "liveness",
+          "tool": "-",
+          "target_alias": "hb",
+          "args_variant": 0,
+          "result_category": "ok",
+          "identity": {
+            "profile": "dev",
+            "session": "s1",
+            "turn": 1,
+            "run": 1,
+            "worker": "w1",
+            "role": "owner"
+          },
+          "observed": "heartbeat"
+        }
+      ]
+    }
+  ]
+}

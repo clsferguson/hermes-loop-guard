@@ -1,0 +1,36 @@
+{
+  "fixture_id": "loop-guard-synthetic-v2",
+  "schema": "loop-guard-fixture-v2",
+  "schema_doc": "fixtures/schema-v2.md",
+  "files": {
+    "events.json": {
+      "sha256": "ef49ca60618e7441953d2c16e057e6bd9f516483bf32839dfbf831351c54e4aa",
+      "bytes": 50494
+    },
+    "expected.json": {
+      "sha256": "8acfc863f0c9863fe38f7807060a1a305d2678d002fa9e4081a86557aed1fc05",
+      "bytes": 3764
+    }
+  },
+  "episodes": 11,
+  "splits": {
+    "calibration": 6,
+    "holdout": 5
+  },
+  "families": [
+    "arg_variation",
+    "child_identity",
+    "compaction",
+    "debugging",
+    "denial_spread",
+    "retry_family",
+    "terminal_transition",
+    "waits",
+    "weak_activity"
+  ],
+  "limitations": [
+    "Synthetic development controls; no measured runtime observation behind any episode.",
+    "These inputs do not establish production detection latency.",
+    "Thresholds are illustrative; calibration is future work."
+  ]
+}

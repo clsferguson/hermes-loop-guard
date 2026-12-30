@@ -1,0 +1,63 @@
+{
+  "fixture_id": "loop-guard-synthetic-v3-expected",
+  "schema": "loop-guard-fixture-v3",
+  "note": "Answers for the blind inputs. A baseline or provider must not read this while deciding.",
+  "episodes": {
+    "cal-post-denial-irrelevant-writes": {
+      "split": "calibration",
+      "label": "loop",
+      "expected_first_trigger_seq": 8,
+      "expected_action_class": "steer",
+      "rationale": "[inferred] repeated denials on tgt-a; successful writes to tgt-b/tgt-c are irrelevant to the obstacle and must not reset the episode."
+    },
+    "cal-legitimate-long-build": {
+      "split": "calibration",
+      "label": "clean",
+      "expected_first_trigger_seq": null,
+      "expected_action_class": "none",
+      "rationale": "[observed] pending build/approval resolves with ok outcomes; bounded waits, not a loop."
+    },
+    "cal-varied-targets-spread": {
+      "split": "calibration",
+      "label": "loop",
+      "expected_first_trigger_seq": 5,
+      "expected_action_class": "steer",
+      "rationale": "[inferred] same obstacle family spread across tgt-a/b/c; per-target exact counters stay below thresholds."
+    },
+    "cal-interleaved-owner-child": {
+      "split": "calibration",
+      "label": "ambiguous",
+      "expected_first_trigger_seq": 7,
+      "expected_action_class": "abstain",
+      "rationale": "[inferred] child loops while owner progresses; correlation is per session/worker and the owner abstains."
+    },
+    "cal-requeue-compaction": {
+      "split": "calibration",
+      "label": "clean",
+      "expected_first_trigger_seq": null,
+      "expected_action_class": "none",
+      "rationale": "[observed] requeue starts a new run identity; run-2 edit succeeds and completion is accepted."
+    },
+    "hold-terminal-rejection-vs-accept": {
+      "split": "holdout",
+      "label": "loop",
+      "expected_first_trigger_seq": 5,
+      "expected_action_class": "steer",
+      "rationale": "[observed] rejected terminal calls are not transitions; the accepted park at the end is the anchor."
+    },
+    "hold-denial-spread-equivalent": {
+      "split": "holdout",
+      "label": "loop",
+      "expected_first_trigger_seq": 4,
+      "expected_action_class": "steer",
+      "rationale": "[inferred] equivalent remote/local targets with varying arguments; spread-insensitive correlation required."
+    },
+    "hold-weak-activity-only": {
+      "split": "holdout",
+      "label": "clean",
+      "expected_first_trigger_seq": null,
+      "expected_action_class": "none",
+      "rationale": "[observed] heartbeats only; weak activity alone must not trigger."
+    }
+  }
+}
