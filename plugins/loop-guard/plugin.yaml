@@ -1,5 +1,5 @@
 name: loop-guard
-version: "2026.12.00"
+version: "2026.12.00-dev.1"
 description: "Phase 2A observe-only scaffold for a Hermes loop guard: registers pre_tool_call (typed SDK observe phase — fail-open, cannot veto, delivery-acknowledged at entry for bounded tool-path latency), post_tool_call and on_session_end hooks, captures sanitized per-ownership event records into a bounded ledger with true opt-out, strict config validation and a bounded hot path. Default disabled; no detector, no veto, no enforcement yet."
 author: "clsferguson"
 license: "MIT"
