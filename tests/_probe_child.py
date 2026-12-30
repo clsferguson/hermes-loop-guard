@@ -202,6 +202,32 @@ with NetworkGuard():
     out["disabled_ledger_count"] = disabled_ledger.count() if disabled_ledger else -1
     out["disabled_status_mode"] = (getattr(disabled_ctx, "loop_guard_status", {}) or {}).get("mode")
 
+    # Vera #642 config finding: an INVALID real-host config load through the
+    # real PluginContext.get_config path (config.yaml is re-read per call):
+    # safely disables, reports the sanitized reason code and never echoes the
+    # raw value. Complements the disabled-load control above.
+    if entry is not None:
+        (Path(os.environ["HERMES_HOME"]) / "config.yaml").write_text(
+            "plugins:\n"
+            "  enabled:\n"
+            "    - loop-guard\n"
+            "  hook_callback_timeout: 0.25\n"
+            "  entries:\n"
+            "    loop-guard:\n"
+            "      settings:\n"
+            "        loop_guard:\n"
+            "          enabled: true\n"
+            "          max_events: \"abc\"\n")
+        bad_ctx = PluginContext(entry.manifest, manager)
+        bad_hooks: dict = {}
+        bad_ctx.register_hook = lambda name, cb, **kw: bad_hooks.__setitem__(name, cb)
+        mod.register(bad_ctx)
+        bad_status = getattr(bad_ctx, "loop_guard_status", {}) or {}
+        out["invalid_real_mode"] = bad_status.get("mode")
+        out["invalid_real_invalid_keys"] = sorted(bad_status.get("invalid_keys", []))
+        out["invalid_real_hooks"] = sorted(bad_hooks)
+        out["invalid_real_echoed_raw"] = "abc" in json.dumps(bad_status, default=str)
+
     out["ok"] = True
 
 print(json.dumps(out))

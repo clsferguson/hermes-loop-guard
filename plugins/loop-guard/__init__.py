@@ -39,7 +39,9 @@ Phase 2A scope (and its limits):
 * **Strict config validation.** Bool-string coercion, finite TTL, hard bounds on
   memory/limits. Any invalid configuration safely DISABLES the plugin and is
   reported through a sanitized status dict (key names + reason codes only, never
-  raw values).
+  raw values). Absent, explicit-null and unreadable keys are distinguished:
+  null/unreadable take defaults and surface sanitized notes, so an
+  invalid-looking load is never confused with a missing key (Vera #642).
 * **Bounded hot path.** No network, no disk, no unbounded lock, no inference
   inside a callback: admission takes the lock without waiting, eviction is
   incremental prefix work, snapshots rebuild lazily on read and the observe
@@ -49,10 +51,11 @@ Phase 2A scope (and its limits):
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
-from .ledger import (EventLedger, LOCK_TIMEOUT_HARD_S, MAX_EVENTS_HARD,  # re-exported for tests
-                     TTL_HARD_S, identity_of, normalized_signature, target_alias,
+from .ledger import (EventLedger, FIELD_BOUND_S, LOCK_TIMEOUT_HARD_S,  # re-exported for tests
+                     MAX_EVENTS_HARD, TTL_HARD_S, identity_of,
+                     normalized_signature, target_alias, target_alias_with_info,
                      tool_category)
 from .policy import NullPolicy, Policy
 
@@ -100,16 +103,27 @@ _DEFAULTS = {"enabled": False, "max_events": 512, "ttl_s": 3600.0,
 _UNSET = object()
 
 
-def _raw_flag(ctx: Any, key: str) -> Any:
-    """Read a raw config value (``_UNSET`` when absent/unreadable)."""
+def _read_config(ctx: Any, key: str) -> Tuple[str, Any]:
+    """Read one config key, distinguishing all four states (Vera #642 cfg).
+
+    Returns ``(state, value)`` with state in ``"absent"`` (the getter reports
+    no value), ``"null"`` (explicit null — present but unset), ``"unreadable"``
+    (the getter raised) or ``"value"``. Absence applies the default silently;
+    null/unreadable apply the default but are surfaced as sanitized notes, so
+    an invalid-looking load is never confused with a missing key.
+    """
     try:
         getter = getattr(ctx, "get_config", None)
         if getter is None:
-            return _UNSET
+            return "absent", _UNSET
         value = getter(key, _UNSET)
-        return _UNSET if value is None else value
+        if value is _UNSET:
+            return "absent", _UNSET
+        if value is None:
+            return "null", None
+        return "value", value
     except Exception:
-        return _UNSET
+        return "unreadable", _UNSET
 
 
 def _as_bool(value: Any) -> Optional[bool]:
@@ -128,10 +142,12 @@ def _as_bool(value: Any) -> Optional[bool]:
 def _as_bounded_int(value: Any, low: int, high: int) -> Optional[int]:
     if isinstance(value, bool):
         return None
+    if isinstance(value, float) and not value.is_integer():
+        return None  # 1.9 is not an int: reject, never truncate to 1 (#642 cfg)
     try:
         number = int(value)
-    except (TypeError, ValueError):
-        return None
+    except (TypeError, ValueError, OverflowError):
+        return None  # infinity/NaN raise OverflowError through int() (#642 cfg)
     if isinstance(value, str) and not value.strip().lstrip("-").isdigit():
         return None
     return number if low <= number <= high else None
@@ -153,40 +169,62 @@ def resolve_config(ctx: Any) -> Dict[str, Any]:
     """Validate plugin config strictly; invalid configuration safely disables.
 
     Returns ``{"enabled", "max_events", "ttl_s", "lock_timeout_s", "status"}``
-    where ``status`` is a sanitized dict (reason codes + key names only).
+    where ``status`` is a sanitized dict (reason codes, notes and key names
+    only, never raw values). Absent keys take their defaults; explicit null
+    and unreadable keys also take their defaults but are surfaced as notes
+    (``explicit_null``/``unreadable``) so the three states stay distinct
+    (Vera #642 config finding). ``defaults_applied`` lists ONLY keys that
+    actually received a default — never a valid override.
     """
     reasons: Dict[str, str] = {}
-    enabled_raw = _raw_flag(ctx, "loop_guard.enabled")
-    enabled = _as_bool(enabled_raw) if enabled_raw is not _UNSET else _DEFAULTS["enabled"]
-    if enabled is None:
-        reasons["enabled"] = "not_boolean"
-        enabled = False
-    if not enabled:
-        # Disabled: bounds do not matter, but still validate for a clean status.
-        pass
+    notes: Dict[str, str] = {}
 
-    max_events_raw = _raw_flag(ctx, "loop_guard.max_events")
-    max_events = (_as_bounded_int(max_events_raw, 1, MAX_EVENTS_HARD)
-                  if max_events_raw is not _UNSET else None)
-    if max_events_raw is not _UNSET and max_events is None:
-        reasons["max_events"] = "out_of_range_or_not_int"
-    if max_events is None:
-        max_events = _DEFAULTS["max_events"]
+    def _note(state: str, key: str, default: Any) -> Any:
+        """Default for a non-value state, recording a sanitized note."""
+        if state == "null":
+            notes[key] = "explicit_null"
+        elif state == "unreadable":
+            notes[key] = "unreadable"
+        return default
 
-    ttl_raw = _raw_flag(ctx, "loop_guard.ttl_s")
-    ttl_s = _as_finite_float(ttl_raw, 0.0, TTL_HARD_S) if ttl_raw is not _UNSET else None
-    if ttl_raw is not _UNSET and ttl_s is None:
-        reasons["ttl_s"] = "nonfinite_or_out_of_range"
-    if ttl_s is None:
-        ttl_s = _DEFAULTS["ttl_s"]
+    enabled_state, enabled_raw = _read_config(ctx, "loop_guard.enabled")
+    if enabled_state == "value":
+        enabled = _as_bool(enabled_raw)
+        if enabled is None:
+            reasons["enabled"] = "not_boolean"
+            enabled = _DEFAULTS["enabled"]
+    else:
+        enabled = _note(enabled_state, "enabled", _DEFAULTS["enabled"])
 
-    lock_raw = _raw_flag(ctx, "loop_guard.lock_timeout_s")
-    lock_timeout = (_as_finite_float(lock_raw, 0.0, LOCK_TIMEOUT_HARD_S)
-                    if lock_raw is not _UNSET else None)
-    if lock_raw is not _UNSET and lock_timeout is None:
-        reasons["lock_timeout_s"] = "nonfinite_or_out_of_range"
-    if lock_timeout is None:
-        lock_timeout = _DEFAULTS["lock_timeout_s"]
+    max_state, max_raw = _read_config(ctx, "loop_guard.max_events")
+    if max_state == "value":
+        max_events = _as_bounded_int(max_raw, 1, MAX_EVENTS_HARD)
+        if max_events is None:
+            reasons["max_events"] = "out_of_range_or_not_int"
+            max_events = _DEFAULTS["max_events"]
+    else:
+        max_events = _note(max_state, "max_events", _DEFAULTS["max_events"])
+
+    ttl_state, ttl_raw = _read_config(ctx, "loop_guard.ttl_s")
+    if ttl_state == "value":
+        ttl_s = _as_finite_float(ttl_raw, 0.0, TTL_HARD_S)
+        if ttl_s is None:
+            reasons["ttl_s"] = "nonfinite_or_out_of_range"
+            ttl_s = _DEFAULTS["ttl_s"]
+    else:
+        ttl_s = _note(ttl_state, "ttl_s", _DEFAULTS["ttl_s"])
+
+    lock_state, lock_raw = _read_config(ctx, "loop_guard.lock_timeout_s")
+    if lock_state == "value":
+        lock_timeout = _as_finite_float(lock_raw, 0.0, LOCK_TIMEOUT_HARD_S)
+        if lock_timeout is None:
+            reasons["lock_timeout_s"] = "nonfinite_or_out_of_range"
+            lock_timeout = _DEFAULTS["lock_timeout_s"]
+    else:
+        # NOTE: lock_timeout_s bounds the cleanup/finalizer lock wait only —
+        # admission is NON-BLOCKING and never waits out this timeout (#642).
+        lock_timeout = _note(lock_state, "lock_timeout_s",
+                             _DEFAULTS["lock_timeout_s"])
 
     # Any invalid configuration key safely disables the plugin.
     if reasons:
@@ -198,8 +236,12 @@ def resolve_config(ctx: Any) -> Dict[str, Any]:
         "mode": "observe" if enabled else "disabled",
         "invalid_keys": sorted(reasons),
         "reasons": reasons,
-        "defaults_applied": sorted(k for k in ("max_events", "ttl_s", "lock_timeout_s")
-                                   if k not in reasons),
+        "notes": notes,
+        "defaults_applied": sorted(k for k, s in
+                                   (("max_events", max_state),
+                                    ("ttl_s", ttl_state),
+                                    ("lock_timeout_s", lock_state))
+                                   if s != "value"),
     }
     return {"enabled": bool(enabled), "max_events": max_events, "ttl_s": ttl_s,
             "lock_timeout_s": lock_timeout, "status": status}

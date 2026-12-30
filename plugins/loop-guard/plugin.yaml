@@ -12,4 +12,3 @@ config_keys:
   - loop_guard.max_events
   - loop_guard.ttl_s
   - loop_guard.lock_timeout_s
-  - loop_guard.capture_tool_args

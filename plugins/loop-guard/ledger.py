@@ -18,20 +18,32 @@ Design constraints (re-verified at installed-core pin
   ``run_id``/``worker`` field exists in either payload, so the ledger must not
   invent one: ownership identity is built from the delivered fields, and
   anything missing abstains.
-* **Bounded memory + expiry.** Records are capped at ``max_events`` (hard cap
-  ``MAX_EVENTS_HARD``) and dropped once older than ``ttl_s`` (hard cap
-  ``TTL_HARD_S``).
-* **Bounded hot path.** ``record``/``end_session`` acquire the lock with a
-  bounded timeout (``lock_timeout_s``, default 50 ms); on contention the event
-  is dropped and counted, never queued indefinitely. ``events()`` returns an
-  immutable snapshot tuple maintained under the lock — readers take no lock at
-  all. No disk, no network, no inference inside any call.
-* **Sanitization at the boundary.** Raw tool args/results never leave the hook;
-  only coarse categories, a value-independent signature, a keyed local target
-  alias (equality signal only) and identity fields are stored.
+* **Bounded memory + enforced age.** Records are capped at ``max_events``
+  (hard cap ``MAX_EVENTS_HARD``) and dropped once older than ``ttl_s`` (hard
+  cap ``TTL_HARD_S``). Age has an ENFORCEABLE read meaning (Vera #642-1):
+  expired rows are invisible to every read (``events``/``count``/
+  ``window_for``/``export``) immediately, independent of admission, and an
+  expired row never wins dedupe.
+* **Bounded hot path.** ``record`` acquires the lock NON-BLOCKING (under
+  contention the event is dropped and counted); ``end_session``/``clear`` use
+  the bounded ``lock_timeout_s`` wait (a cleanup/finalizer deadline, NOT an
+  admission deadline). Per-admission eviction work is bounded (Vera #642-2):
+  TTL expiry evicts at most ``EVICTION_BATCH_S`` rows from the front per
+  admission (``deque`` O(1) pops); the count cap evicts amortized O(1) per
+  admission; every retained raw string field is bounded to ``FIELD_BOUND_S``.
+* **Sanitization at the boundary.** Raw tool args/results never leave the hook.
+  Two schemas (Vera #642-4): the STORED record is the local correlation schema
+  (bounded raw identity for ownership matching and dedupe), and ``export``
+  publishes an ALLOWLISTED reporting schema (coarse categories, opaque
+  hashes; unknown status/error-type values map to ``"unknown"``, the raw tool
+  name is dropped). The export is reporting-only and must not be reused as a
+  provider payload without re-sanitization.
 * **No global clear on one session end.** ``end_session`` expires only the
   ending ownership's events; concurrent sessions are preserved. Valid episodes
-  survive ordinary turn/compaction boundaries (TTL/ownership expiry only).
+  survive ordinary turn/compaction boundaries (TTL/ownership expiry only). A
+  proven retirement also fences LATE PLACED admissions for that turn through a
+  bounded tombstone store (``RETIRED_MAX_S`` cap, TTL-expired on insert);
+  weak/unplaced deliveries keep recording fresh (the #473 replay contract).
 
 Phase 2A gate corrections (prior review):
 
@@ -83,6 +95,22 @@ Vera third-pass corrections (comment #481):
   (``task='job|thread'``/``conversation='conv'`` vs ``task='job'``/
   ``conversation='thread|conv'``) no longer collide into one key, while true
   duplicates still dedupe.
+
+Vera baseline corrections (comment #642, findings 1-4 + config):
+
+* **Read-enforced age, dedupe expiry and retirement fencing (#642-1).**
+  Expired rows are hidden on every read and cannot win dedupe; a proven turn
+  retirement fences late placed admissions through bounded tombstones.
+* **Bounded ingestion (#642-2).** ``deque`` storage, a per-admission eviction
+  budget, lazy argument-key extraction, bounded raw fields, and an exact vs
+  approx target-alias class (prefix collisions are marked, never silently
+  equal).
+* **Occurrence/stage separation and consistent snapshots (#642-3).** The
+  occurrence key excludes the hook name (``occurrence_id`` is stage
+  independent and joinable via ``stages_for``); ``pair_id`` stays the
+  stage-scoped dedupe key. Snapshot publication re-checks the dirty flag so a
+  writer's invalidation is never lost; reads return detached copies.
+* **Allowlisted export schema (#642-4).** See the design constraints above.
 """
 
 from __future__ import annotations
@@ -91,13 +119,19 @@ import hashlib
 import os
 import threading
 import time
-from collections import OrderedDict
-from typing import Any, Dict, Iterable, Optional, Tuple
+from collections import OrderedDict, deque
+from itertools import islice
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 # Hard bounds enforced by both the config validator and the ledger constructor.
 MAX_EVENTS_HARD = 100_000
 TTL_HARD_S = 86_400.0
 LOCK_TIMEOUT_HARD_S = 5.0
+
+# Vera #642 bounded-ingestion bounds.
+FIELD_BOUND_S = 64        # every retained raw string field is truncated here
+EVICTION_BATCH_S = 512    # max TTL rows evicted per admission (bounded work)
+RETIRED_MAX_S = 64        # bounded retirement-tombstone store
 
 # Identity fields actually delivered by core dispatch at the pin above.
 OWNERSHIP_FIELDS: Tuple[str, ...] = ("profile", "session_id", "task_id", "conversation_id")
@@ -109,6 +143,12 @@ CORRELATION_FIELDS: Tuple[str, ...] = ("turn_id", "tool_call_id", "api_request_i
 RESULT_CATEGORIES: Tuple[str, ...] = (
     "ok", "error", "blocked", "denied", "rejected", "pending", "timeout",
     "cancelled", "unknown",
+)
+
+# Allowlisted categories for the exported status/error-type fields (#642-4):
+# an unknown value maps to "unknown" and is never echoed verbatim.
+ERROR_TYPE_CATEGORIES: Tuple[str, ...] = (
+    "plugin_block", "timeout", "cancelled", "tool_error", "unknown",
 )
 
 # Normalized tool categories: coarse buckets so the ledger never stores a raw
@@ -128,6 +168,15 @@ _TOOL_CATEGORY_RULES: Tuple[Tuple[str, str], ...] = (
 TARGET_ARG_KEYS: Tuple[str, ...] = ("target", "path", "file", "url", "command", "name", "id")
 
 
+def _bounded_text(value: Any, limit: int = FIELD_BOUND_S) -> str:
+    """Bounded raw string field: never store/echo more than ``limit`` chars."""
+    return str(value or "")[:limit]
+
+
+def _hash_key(obj: Any) -> str:
+    return hashlib.sha256(repr(obj).encode("utf-8")).hexdigest()[:16]
+
+
 def tool_category(tool_name: str) -> str:
     """Coarse normalized category for a tool name (never the raw name)."""
     lowered = str(tool_name or "").lower()
@@ -141,13 +190,14 @@ def normalized_signature(tool_name: str, args: Any,
                          max_keys: int = 16, max_key_len: int = 64) -> str:
     """Coarse fingerprint: tool name + sorted argument KEYS only (no values).
 
-    Bounded: at most ``max_keys`` keys, each truncated to ``max_key_len``
-    characters, so an arbitrary argument mapping cannot blow up the hash input.
-    Values are deliberately excluded so that no private path, credential or raw
-    argument content can reach the ledger.
+    Bounded (Vera #642-2): at most ``max_keys`` keys, each truncated to
+    ``max_key_len`` characters, extracted LAZILY (``islice``) so an arbitrary
+    argument mapping cannot blow up the hash input or materialise the full key
+    list. Values are deliberately excluded so that no private path, credential
+    or raw argument content can reach the ledger.
     """
     if isinstance(args, dict):
-        keys = sorted(str(k)[:max_key_len] for k in list(args)[:max_keys * 2])
+        keys = sorted(str(k)[:max_key_len] for k in islice(args, max_keys * 2))
         key_part = ",".join(keys[:max_keys])
     elif args is None:
         key_part = ""
@@ -157,27 +207,61 @@ def normalized_signature(tool_name: str, args: Any,
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
-def target_alias(args: Any, salt: str, max_value_len: int = 64,
-                 max_keys: int = 8) -> str:
+def target_alias_with_info(args: Any, salt: str, max_value_len: int = 64,
+                           max_keys: int = 8) -> Tuple[str, Dict[str, Any]]:
     """Keyed local equality signal for the call's target (values, hashed).
 
-    Returns a bounded hash of the sorted target-ish argument VALUES under a
-    per-ledger random ``salt``. Two calls with equivalent targets correlate;
-    different targets differ; the raw values and the correlation itself never
-    leave the process. Unknown/absent target keys yield ``""`` (abstain).
+    Returns ``(alias, info)`` where ``info`` marks the equivalence class
+    (Vera #642-2):
+
+    * exact class (every target value within ``max_value_len``): the alias
+      hashes the FULL value, so equality is evidence of target equivalence;
+    * approx class (any value exceeds the bound): the alias hashes a bounded
+      length+prefix+suffix digest, so equality is NOT evidence of equivalence
+      and consumers must read ``approx`` (a huge value's own ``repr`` is still
+      materialised in full — a documented limit).
+
+    Unknown/absent target keys yield ``""`` (abstain).
     """
     if not isinstance(args, dict):
-        return ""
-    parts = []
+        return "", {"approx": False, "exact_keys": 0}
+    parts: List[str] = []
+    approx = False
+    exact_keys = 0
     for key in TARGET_ARG_KEYS:
-        if key in args:
-            parts.append(f"{key}={repr(args[key])[:max_value_len]}")
+        if key not in args:
+            continue
+        value = args[key]
+        if isinstance(value, str):
+            if len(value) > max_value_len:
+                approx = True
+                parts.append(f"{key}=L{len(value)}:"
+                             f"{value[:max_value_len]}:{value[-max_value_len:]}")
+            else:
+                parts.append(f"{key}={value}")
+                exact_keys += 1
+        else:
+            text = repr(value)
+            if len(text) > max_value_len:
+                approx = True
+                parts.append(f"{key}=R{len(text)}:{text[:max_value_len]}")
+            else:
+                parts.append(f"{key}={text}")
+                exact_keys += 1
         if len(parts) >= max_keys:
             break
     if not parts:
-        return ""
+        return "", {"approx": False, "exact_keys": 0}
     raw = "|".join(sorted(parts))[:512]
-    return hashlib.sha256(f"{salt}|{raw}".encode("utf-8")).hexdigest()[:12]
+    return (hashlib.sha256(f"{salt}|{raw}".encode("utf-8")).hexdigest()[:12],
+            {"approx": approx, "exact_keys": exact_keys})
+
+
+def target_alias(args: Any, salt: str, max_value_len: int = 64,
+                 max_keys: int = 8) -> str:
+    """Back-compatible alias-only view of :func:`target_alias_with_info`."""
+    alias, _ = target_alias_with_info(args, salt, max_value_len, max_keys)
+    return alias
 
 
 class Identity:
@@ -188,7 +272,9 @@ class Identity:
     api_request_id)`` — per-turn/per-call keys. ``run``/``worker`` are NOT in
     the core payload at the pin; they are accepted only when explicitly supplied
     by a caller that can prove them (never assumed from the environment task
-    id, which may belong to a delegated child's owner).
+    id, which may belong to a delegated child's owner). Every retained field is
+    bounded to ``FIELD_BOUND_S`` (Vera #642-2); two owners differing only past
+    the bound collapse to one alias and are documented as a limitation.
     """
 
     __slots__ = ("profile", "session_id", "task_id", "conversation_id",
@@ -196,15 +282,15 @@ class Identity:
 
     def __init__(self, payload: Dict[str, Any], profile: str = "",
                  run_id: str = "", worker_id: str = "") -> None:
-        self.profile = str(profile or "")
-        self.session_id = str(payload.get("session_id") or "")
-        self.task_id = str(payload.get("task_id") or "")
-        self.conversation_id = str(payload.get("conversation_id") or "")
-        self.turn_id = str(payload.get("turn_id") or "")
-        self.tool_call_id = str(payload.get("tool_call_id") or "")
-        self.api_request_id = str(payload.get("api_request_id") or "")
-        self.run_id = str(run_id or "")
-        self.worker_id = str(worker_id or "")
+        self.profile = _bounded_text(profile)
+        self.session_id = _bounded_text(payload.get("session_id"))
+        self.task_id = _bounded_text(payload.get("task_id"))
+        self.conversation_id = _bounded_text(payload.get("conversation_id"))
+        self.turn_id = _bounded_text(payload.get("turn_id"))
+        self.tool_call_id = _bounded_text(payload.get("tool_call_id"))
+        self.api_request_id = _bounded_text(payload.get("api_request_id"))
+        self.run_id = _bounded_text(run_id)
+        self.worker_id = _bounded_text(worker_id)
 
     @property
     def ownership(self) -> Tuple[str, ...]:
@@ -231,6 +317,11 @@ def identity_of(payload: Dict[str, Any], profile: str = "",
     return Identity(payload, profile, run_id=run_id, worker_id=worker_id)
 
 
+def _detach(event: Dict[str, Any]) -> Dict[str, Any]:
+    """Detached copy: mutating a returned record never touches stored state."""
+    return dict(event, identity=dict(event["identity"]))
+
+
 class EventLedger:
     """Thread-safe bounded event store. Observation only."""
 
@@ -245,15 +336,19 @@ class EventLedger:
         self._monotonic = monotonic
         self._salt = salt if salt is not None else os.urandom(8).hex()
         self._lock = threading.Lock()
-        self._events: list = []
+        self._events: deque = deque()
         self._snapshot: tuple = ()
         self._dirty = False
         self._pair_seen: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
         self._weak_seq = 0
+        # Bounded retirement tombstones (#642-1): (profile|"" , session, turn)
+        # -> insertion time. Capped at RETIRED_MAX_S, TTL-expired on insert.
+        self._retired: "OrderedDict[Tuple[str, str, str], float]" = OrderedDict()
         # Explicit coverage/drop metrics — no silent loss.
         self.dropped_overflow = 0
         self.dropped_expired = 0
         self.dropped_contention = 0
+        self.dropped_retired = 0
         self.duplicates = 0
         self.expired_session = 0
         self.finalizations_unscoped = 0
@@ -261,6 +356,7 @@ class EventLedger:
 
     # -- bounded locking ----------------------------------------------------
     def _acquire(self) -> bool:
+        """Bounded wait — cleanup/finalizer paths only, never admission."""
         try:
             return self._lock.acquire(timeout=self._lock_timeout_s)
         except TypeError:  # pragma: no cover - pre-3.2 compatibility
@@ -279,6 +375,23 @@ class EventLedger:
         except TypeError:  # pragma: no cover - pre-3.2 compatibility
             return self._lock.acquire()
 
+    # -- expiry helpers -------------------------------------------------------
+    def _is_expired(self, event: Dict[str, Any], now_abs: float,
+                    now_mono: float) -> bool:
+        return (event["t_abs"] < now_abs - self._ttl_s
+                or event["t_mono"] < now_mono - self._ttl_s)
+
+    def _visible(self) -> List[Dict[str, Any]]:
+        """Read-enforced age (#642-1): snapshot rows minus everything expired
+        at the current clock, independent of any admission."""
+        snap = self._refresh()
+        now_abs = self._clock()
+        now_mono = self._monotonic()
+        cutoff_abs = now_abs - self._ttl_s
+        cutoff_mono = now_mono - self._ttl_s
+        return [e for e in snap
+                if not (e["t_abs"] < cutoff_abs or e["t_mono"] < cutoff_mono)]
+
     # -- recording ----------------------------------------------------------
     def record(self, hook_name: str, payload: Dict[str, Any], *,
                profile: str = "", result_category: str = "unknown",
@@ -286,21 +399,20 @@ class EventLedger:
                run_id: str = "", worker_id: str = "") -> Optional[Dict[str, Any]]:
         """Append one sanitized event under a NON-BLOCKING lock acquisition.
 
-        Returns the stored event, or ``None`` when the lock is contended
-        (counted drop — observation never blocks, never waits out a callback
-        timeout). Duplicate occurrence ``pair_id``s are deduplicated: the
-        first occurrence wins and ``duplicates`` increments.
+        Returns the stored event, or ``None`` when the lock is contended or a
+        placed late admission hits a retired turn (both counted drops).
+        Duplicate occurrence ``pair_id``s are deduplicated: the first LIVE
+        occurrence wins and ``duplicates`` increments; an EXPIRED occurrence
+        never wins dedupe (#642-1).
 
-        Occurrence identity is owner/turn/REQUEST scoped: ``tool_call_id``
-        pairs strongly only together with the full ownership completeness
-        predicate (``Identity.complete``: session AND task/conversation),
-        ``turn_id`` and ``api_request_id`` (the installed core emits a
-        per-request api_request_id; provider ids repeat across owners, turns
-        AND requests), and any missing occurrence field demotes the pair to
-        weak (``pair_weak=True``), which implies no correlation and never
-        false-dedupes. The key is a STRUCTURED tuple (Vera #481 correction 2):
-        delimiter-bearing field values cannot collide, and true duplicates
-        still dedupe.
+        Occurrence identity is owner/turn/REQUEST scoped and STAGE
+        INDEPENDENT (#642-3): ``occurrence_id`` joins the pre/post deliveries
+        of one fully placed call, while ``pair_id`` remains the stage-scoped
+        dedupe key. A strong pair requires ``tool_call_id`` + the full
+        ownership completeness predicate (``Identity.complete``) + ``turn_id``
+        + ``api_request_id``; anything missing demotes to weak
+        (``pair_weak=True``), which claims no correlation and never
+        false-dedupes. Keys are STRUCTURED tuples, never delimiter strings.
         """
         now_mono = self._monotonic() if monotonic_now is None else monotonic_now
         now_abs = self._clock()
@@ -310,65 +422,76 @@ class EventLedger:
             self.dropped_contention += 1
             return None
         try:
-            tool_call_id = str(payload.get("tool_call_id") or "")
-            api_request_id = str(payload.get("api_request_id") or "")
+            hook = _bounded_text(hook_name)
+            tool_call_id = _bounded_text(payload.get("tool_call_id"))
+            api_request_id = _bounded_text(payload.get("api_request_id"))
             if (tool_call_id and identity.turn_id and identity.session_id
                     and api_request_id and identity.complete):
                 # Owner/turn/REQUEST-scoped occurrence key, gated by the SAME
-                # completeness predicate as the identity_complete claim (Vera
-                # #481 correction 2): incomplete ownership (task AND
-                # conversation absent) demotes to weak/abstain instead of
-                # silently deduplicating. The installed core emits a
-                # per-request ``api_request_id`` (conversation_loop:
-                # ``{turn_id}:api:{api_call_count}``, delivered to every tool
-                # hook via inline_tool_executors.tool_hook_ids), so the same
-                # provider call id reused in two API requests within one
-                # session/turn is two distinct occurrences (Vera #473
-                # finding 2). Sessions and turns reusing one call id remain
-                # distinct as before. STRUCTURED encoding: a tuple, never a
-                # delimiter-joined string — field values containing ``|``
-                # cannot collide across ownership fields.
-                pair_key: Tuple[Any, ...] = (
-                    hook_name, identity.profile, identity.session_id,
+                # completeness predicate as the identity_complete claim (#481-2).
+                # The hook name is EXCLUDED from the occurrence key so the
+                # pre/post deliveries of one call share one occurrence_id
+                # (#642-3); the stage-scoped pair key keeps per-stage dedupe.
+                # STRUCTURED encoding: tuples, never delimiter-joined strings.
+                occurrence_key: Tuple[Any, ...] = (
+                    identity.profile, identity.session_id,
                     identity.task_id, identity.conversation_id,
                     identity.turn_id, api_request_id, tool_call_id)
+                pair_key: Tuple[Any, ...] = (hook, occurrence_key)
                 pair_weak = False
             else:
                 # Occurrence identity NOT provable (missing call id, session,
                 # turn, request id OR ownership completeness): weak
-                # per-occurrence pairing, explicitly abstaining from any
+                # per-delivery pairing, explicitly abstaining from any
                 # correlation claim — a repeated id inside one owner/turn is
                 # a new occurrence, never a false dedupe.
                 self._weak_seq += 1
-                pair_key = (hook_name, "weak", self._weak_seq)
+                occurrence_key = ("weak", self._weak_seq)
+                pair_key = (hook, occurrence_key)
                 pair_weak = True
-            pair_id = hashlib.sha256(repr(pair_key).encode("utf-8")).hexdigest()[:16]
+            occurrence_id = _hash_key(("occ", occurrence_key))
+            pair_id = _hash_key(pair_key)
 
+            # Retirement fencing (#642-1): a placed late admission for an
+            # already-retired turn does not undo the retirement. Bounded
+            # tombstone store; weak/unplaced deliveries are never fenced.
+            if not pair_weak and self._is_retired(identity):
+                self.dropped_retired += 1
+                return None
+
+            alias, alias_info = target_alias_with_info(payload.get("args"),
+                                                       self._salt)
             event = {
-                "hook": hook_name,
+                "hook": hook,
                 "t_abs": now_abs,
                 "t_mono": now_mono,
                 "identity": identity.to_dict(),
                 "identity_complete": identity.complete,
                 "ownership": identity.ownership,
+                "occurrence_id": occurrence_id,
                 "pair_id": pair_id,
                 "pair_weak": pair_weak,
-                "tool": str(payload.get("tool_name") or ""),
+                "tool": _bounded_text(payload.get("tool_name")),
                 "tool_category": tool_category(str(payload.get("tool_name") or "")),
                 "tool_call_id": tool_call_id,
                 "signature": normalized_signature(
                     str(payload.get("tool_name") or ""), payload.get("args")),
-                "target_alias": target_alias(payload.get("args"), self._salt),
+                "target_alias": alias,
+                "target_alias_approx": alias_info["approx"],
                 "result_category": (result_category
                                     if result_category in RESULT_CATEGORIES else "unknown"),
-                "status": str(payload.get("status") or ""),
-                "error_type": str(payload.get("error_type") or ""),
+                "status": _bounded_text(payload.get("status")),
+                "error_type": _bounded_text(payload.get("error_type")),
             }
 
             existing = self._pair_seen.get(pair_id)
             if existing is not None:
-                self.duplicates += 1
-                return existing
+                if not self._is_expired(existing, now_abs, now_mono):
+                    self.duplicates += 1
+                    return existing
+                # An expired row never wins dedupe (#642-1): drop the stale
+                # entry and record a fresh occurrence.
+                self._pair_seen.pop(pair_id, None)
             self._events.append(event)
             self._pair_seen[pair_id] = event
             self._dirty = True
@@ -377,44 +500,68 @@ class EventLedger:
         finally:
             self._lock.release()
 
+    def _is_retired(self, identity: Identity) -> bool:
+        """True when a proven retirement covers this identity's turn."""
+        if not identity.session_id or not identity.turn_id:
+            return False
+        return ((identity.profile, identity.session_id, identity.turn_id)
+                in self._retired
+                or ("", identity.session_id, identity.turn_id) in self._retired)
+
     def _prune_locked(self, now_abs: float, now_mono: float) -> None:
-        """Incremental bounded eviction — prefix work only, no full-list copy.
+        """Bounded incremental eviction — prefix work only (#642-2).
 
         Events are appended in arrival order, so TTL expiry and the count cap
-        evict from the front; each evicted event's dedupe entry is removed with
-        it (expiry and dedupe state always move together, so a replayed call id
-        after eviction records a fresh visible event). Ordering caveat: a
-        concurrent record may invert ``t_mono`` slightly across the lock, so
-        eviction is best-effort front-first and never a full scan.
+        evict from the front via O(1) ``deque`` pops. TTL expiry is capped at
+        ``EVICTION_BATCH_S`` rows per admission (remaining expired rows stay
+        invisible on read and drain over later admissions); overflow eviction
+        is amortized O(1) because admission appends one row. Each evicted
+        event's dedupe entry is removed with it (expiry and dedupe state move
+        together, so a replayed call id after eviction records a fresh visible
+        event). Ordering caveat: a concurrent record may invert ``t_mono``
+        slightly across the lock, so eviction is best-effort front-first and
+        never a full scan.
         """
         ev = self._events
         cutoff_abs = now_abs - self._ttl_s
         cutoff_mono = now_mono - self._ttl_s
-        while ev and (ev[0]["t_abs"] < cutoff_abs or ev[0]["t_mono"] < cutoff_mono):
-            self._pair_seen.pop(ev.pop(0)["pair_id"], None)
+        budget = EVICTION_BATCH_S
+        while (ev and budget > 0
+               and (ev[0]["t_abs"] < cutoff_abs or ev[0]["t_mono"] < cutoff_mono)):
+            self._pair_seen.pop(ev.popleft()["pair_id"], None)
             self.dropped_expired += 1
+            budget -= 1
         while len(ev) > self._max_events:
-            self._pair_seen.pop(ev.pop(0)["pair_id"], None)
+            self._pair_seen.pop(ev.popleft()["pair_id"], None)
             self.dropped_overflow += 1
 
-    # -- reads (lock-free immutable snapshot; rebuild happens on READ, not on
-    # admission — the per-append tuple copy left the hot path) ----------------
+    # -- reads (lock-free snapshot; rebuild happens on READ, not on admission)
     def _refresh(self) -> tuple:
         """Rebuild the immutable snapshot only when dirty.
 
-        CPython attribute/tuple assignment is atomic; a concurrent reader may
-        rebuild redundantly with identical content. Readers still take no lock.
+        Vera #642-3 consistency guard: the dirty flag is re-checked AFTER
+        materialisation and cleared only when no writer re-dirtied the ledger
+        during the build, so a writer's invalidation is never lost (a rebuild
+        loop re-materialises until a clean build lands). CPython attribute/
+        tuple assignment is atomic; a concurrent reader may rebuild redundantly
+        with identical content. Readers take no lock.
         """
-        if self._dirty:
-            self._snapshot = tuple(self._events)
-            self._dirty = False
-        return self._snapshot
+        while True:
+            if not self._dirty:
+                return self._snapshot
+            self._dirty = False          # claim the invalidation
+            snap = tuple(self._events)   # build
+            if self._dirty:
+                continue  # writer dirtied during the build: rebuild
+            self._snapshot = snap
+            return snap
 
     def events(self) -> Iterable[Dict[str, Any]]:
-        return self._refresh()
+        """Detached, age-enforced snapshot view (never the stored dicts)."""
+        return tuple(_detach(e) for e in self._visible())
 
     def count(self) -> int:
-        return len(self._refresh())
+        return len(self._visible())
 
     def window_for(self, identity: Identity, limit: Optional[int] = None) -> list:
         """Detached, chronological events for one ownership identity (bounded).
@@ -424,9 +571,22 @@ class EventLedger:
         a detached ``identity`` mapping, so mutable stored records never leak
         to policy consumers.
         """
-        out = [dict(e, identity=dict(e["identity"]))
-               for e in self._refresh() if e["ownership"] == identity.ownership]
+        out = [_detach(e) for e in self._visible()
+               if e["ownership"] == identity.ownership]
         return out[: (limit if limit is not None else self._max_events)]
+
+    def stages_for(self, occurrence_id: str) -> Dict[str, Dict[str, Any]]:
+        """Join the stage deliveries of one STRONG occurrence (#642-3).
+
+        Returns ``{hook_name: detached_event}`` for the visible non-weak
+        events sharing ``occurrence_id`` (empty when the occurrence is unknown,
+        weak or fully expired). Bounded by the visible row count.
+        """
+        out: Dict[str, Dict[str, Any]] = {}
+        for e in self._visible():
+            if e["occurrence_id"] == occurrence_id and not e["pair_weak"]:
+                out[e["hook"]] = _detach(e)
+        return out
 
     # -- lifecycle -----------------------------------------------------------
     def end_session(self, *, session_id: str = "", task_id: str = "",
@@ -440,12 +600,13 @@ class EventLedger:
         either abstains and is counted (``finalizations_unscoped`` for a
         missing session, ``finalizations_turn_unproven`` for a missing turn)
         instead of broadening cleanup across every turn of the session
-        (Vera #473 finding 2). ``profile`` optionally narrows further;
-        ``task_id`` is accepted for callers but is not a scope. Expired
-        events' dedupe entries are removed with them. Explicit whole-session
-        retirement is a different hook surface (``on_session_delete`` /
-        ``on_session_finalize``), which Phase 2A does not consume.
-        Returns the number of events expired.
+        (#473-2). ``profile`` optionally narrows further; ``task_id`` is
+        accepted for callers but is not a scope. Expired events' dedupe
+        entries are removed with them. A bounded retirement tombstone is
+        recorded so late PLACED admissions for the retired turn are fenced
+        (#642-1); explicit whole-session retirement is a different hook
+        surface (``on_session_delete``/``on_session_finalize``), which Phase
+        2A does not consume. Returns the number of events expired.
         """
         if not session_id:
             self.finalizations_unscoped += 1
@@ -457,33 +618,78 @@ class EventLedger:
             self.dropped_contention += 1
             return 0
         try:
-            keep: list = []
+            prof = _bounded_text(profile)
+            keep: List[Dict[str, Any]] = []
             expired = 0
             for e in self._events:
                 ident = e["identity"]
                 if (ident["session_id"] == session_id
                         and ident["turn_id"] == turn_id
-                        and (not profile or ident["profile"] == profile)):
+                        and (not prof or ident["profile"] == prof)):
                     self._pair_seen.pop(e["pair_id"], None)
                     expired += 1
                 else:
                     keep.append(e)
             if expired:
-                self._events[:] = keep
+                self._events.clear()
+                self._events.extend(keep)
                 self.expired_session += expired
                 self._dirty = True
+            self._retire_locked(prof, _bounded_text(session_id),
+                                _bounded_text(turn_id), self._clock())
             return expired
         finally:
             self._lock.release()
+
+    def _retire_locked(self, profile: str, session_id: str, turn_id: str,
+                       now_abs: float) -> None:
+        """Record a bounded retirement tombstone (cap + TTL expiry)."""
+        cutoff = now_abs - self._ttl_s
+        for key in [k for k, ts in self._retired.items() if ts < cutoff]:
+            self._retired.pop(key, None)
+        key = (profile, session_id, turn_id)
+        self._retired.pop(key, None)
+        self._retired[key] = now_abs
+        while len(self._retired) > RETIRED_MAX_S:
+            self._retired.popitem(last=False)
 
     def clear(self) -> None:
         """Full reset (tests/harness only; hooks never call this)."""
         with self._lock:
             self._events.clear()
             self._pair_seen.clear()
+            self._retired.clear()
             self._snapshot = ()
             self._dirty = False
 
     def export(self) -> list:
-        """Sanitized detached export: no raw args, results, transcript or paths."""
-        return [dict(e, identity=dict(e["identity"])) for e in self._refresh()]
+        """Allowlisted reporting schema (#642-4), detached and age-enforced.
+
+        No raw args, results, transcript, paths or raw tool name; unknown
+        status/error-type values map to ``"unknown"``; identity is exposed as
+        a bounded copy plus an opaque ``owner_alias``. Reporting only — not a
+        provider payload without re-sanitization.
+        """
+        return [self._export_record(e) for e in self._visible()]
+
+    def _export_record(self, e: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "hook": e["hook"],
+            "t_abs": e["t_abs"],
+            "t_mono": e["t_mono"],
+            "tool_category": e["tool_category"],
+            "result_category": e["result_category"],
+            "status": (e["status"] if e["status"] in RESULT_CATEGORIES
+                       else "unknown"),
+            "error_type": (e["error_type"] if e["error_type"] in ERROR_TYPE_CATEGORIES
+                           else "unknown"),
+            "occurrence_id": e["occurrence_id"],
+            "pair_id": e["pair_id"],
+            "pair_weak": e["pair_weak"],
+            "identity_complete": e["identity_complete"],
+            "signature": e["signature"],
+            "target_alias": e["target_alias"],
+            "target_alias_approx": e["target_alias_approx"],
+            "owner_alias": _hash_key(("owner", self._salt, e["ownership"]))[:12],
+            "identity": dict(e["identity"]),
+        }

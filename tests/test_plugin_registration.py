@@ -240,3 +240,10 @@ def test_real_plugin_manager_loads_and_delivers_in_isolated_home():
     assert out["disabled_hooks_registered"] == []
     assert out["disabled_ledger_count"] == 0
     assert out["disabled_status_mode"] == "disabled"
+
+    # Vera #642 config finding: an invalid real-host config load safely
+    # disables with a sanitized reason and no raw-value echo.
+    assert out["invalid_real_mode"] == "disabled", out
+    assert out["invalid_real_invalid_keys"] == ["max_events"], out
+    assert out["invalid_real_hooks"] == [], out
+    assert out["invalid_real_echoed_raw"] is False, out
