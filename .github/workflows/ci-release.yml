@@ -51,9 +51,123 @@ jobs:
           python -m compileall -q plugins harness tests
           python -c "from ruamel.yaml import YAML; m=YAML(typ='safe').load(open('plugins/loop-guard/plugin.yaml')); assert m['name']=='loop-guard'"
 
+  dev-release:
+    needs: test
+    # Dev-channel publication: only the canonical owned fork's dev branch, via
+    # push or an approved dispatch naming the exact run sha. The version is
+    # selected automatically (no manual bump): reuse the committed version's
+    # tag when it targets this exact sha (idempotent retry), otherwise stamp
+    # the next unused vYYYY.MM.NN-dev.N for the current UTC month.
+    if: >-
+      github.repository == 'clsferguson/hermes-loop-guard' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    environment: development-release
+    concurrency:
+      group: release-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Select, stamp, build and publish exact dev candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$APPROVED_SHA" == "$GITHUB_SHA" ]] || { echo "::error::approved_sha does not match the run sha"; exit 1; }
+          fi
+          base="$GITHUB_SHA"
+          remote_head="$(git ls-remote --exit-code origin refs/heads/dev | cut -f1)"
+          if [[ "$remote_head" != "$base" ]]; then
+            echo "Not the current dev head; skipping stale run."
+            exit 0
+          fi
+          git ls-remote --refs origin 'refs/tags/*' > /tmp/tag_refs
+          stamp_date="$(date -u +%F)"
+          tag="$(python3 scripts/release_version.py auto-plan --refs-file /tmp/tag_refs --sha "$base" --date "$stamp_date")"
+          version="${tag#v}"
+          [[ "$version" =~ ^[0-9]{4}\.(0[1-9]|1[0-2])\.[0-9]{2}-dev\.[1-9][0-9]*$ ]]
+          candidate="$(python3 scripts/release_version.py prepare --version "$version" --date "$stamp_date")"
+          python3 scripts/release_version.py validate --version "$version" --tag "$tag"
+          [[ "$candidate" =~ ^[0-9a-f]{40}$ ]]
+          archive="hermes-loop-guard-$version.tar.gz"
+          git archive --format=tar.gz --prefix=hermes-loop-guard/ -o "$archive" "$candidate" plugins/loop-guard LICENSE README.md ATTRIBUTION.md docs
+          sha256sum "$archive" > "$archive.sha256"
+          digest="$(awk '{print $1}' "$archive.sha256")"
+          # Promotion: refuse stale or conflicting state; never overwrite a tag or asset.
+          remote_head="$(git ls-remote --exit-code origin refs/heads/dev | cut -f1)"
+          if [[ "$remote_head" != "$base" && "$remote_head" != "$candidate" ]]; then
+            echo "::error::dev changed while testing; refusing stale publication"
+            exit 1
+          fi
+          tag_sha="$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)"
+          if [[ -n "$tag_sha" && "$tag_sha" != "$candidate" ]]; then
+            echo "::error::Tag $tag already exists at $tag_sha; refusing to change an existing tag"
+            exit 1
+          fi
+          if [[ "$remote_head" != "$candidate" ]]; then
+            git push origin "HEAD:refs/heads/dev"
+          fi
+          if [[ -z "$tag_sha" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -X POST -f "ref=refs/tags/$tag" -f "sha=$candidate"
+          fi
+          [[ "$(git ls-remote --exit-code --refs origin "refs/tags/$tag" | cut -f1)" == "$candidate" ]]
+          notes="$(mktemp)"
+          cat > "$notes" <<EOF
+          Development prerelease $tag of the observe-only foundation; no detector, model adapter, or intervention.
+          Exact candidate: $candidate. Synthetic and runtime integration CI passed.
+          Source artifact: $archive (sha256 $digest) plus $archive.sha256. Dev channel only; stable main publication is unchanged.
+          EOF
+          # Paginated lookup: distinguish missing from a failed query; never reuse an ambiguous record.
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | {tag_name,draft,prerelease,assets:[.assets[]|{name}]}' > /tmp/releases.jsonl
+          jq -s --arg tag "$tag" '[.[] | select(.tag_name == $tag)]' /tmp/releases.jsonl > /tmp/dev-release.json
+          count="$(jq length /tmp/dev-release.json)"
+          if [[ "$count" == 0 ]]; then
+            gh release create "$tag" "$archive" "$archive.sha256" --repo "$GITHUB_REPOSITORY" --target "$candidate" --title "$tag" --notes-file "$notes" --prerelease --latest=false
+          elif [[ "$count" == 1 ]]; then
+            [[ "$(jq -r '.[0].prerelease' /tmp/dev-release.json)" == true ]]
+            mkdir -p /tmp/lg-existing
+            for asset in "$archive" "$archive.sha256"; do
+              if jq -e --arg name "$asset" '.[0].assets[] | select(.name == $name)' /tmp/dev-release.json > /dev/null; then
+                gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir /tmp/lg-existing
+                if [[ "$asset" == "$archive" ]]; then
+                  [[ "$(sha256sum "/tmp/lg-existing/$asset" | awk '{print $1}')" == "$digest" ]] || { echo "::error::Existing asset $asset has a conflicting digest"; exit 1; }
+                else
+                  cmp -s "/tmp/lg-existing/$asset" "$archive.sha256" || { echo "::error::Existing checksum asset conflicts"; exit 1; }
+                fi
+              else
+                gh release upload "$tag" "$asset" --repo "$GITHUB_REPOSITORY"
+              fi
+            done
+            if [[ "$(jq -r '.[0].draft' /tmp/dev-release.json)" == true ]]; then
+              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+            fi
+          else
+            echo "::error::Ambiguous dev release records"
+            exit 1
+          fi
+          # Explicit readback: prerelease published, non-draft, both assets byte-match the tested candidate.
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '(.isDraft == false and .isPrerelease == true)' | grep -qx true
+          mkdir -p /tmp/lg-verified
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$archive" --dir /tmp/lg-verified
+          [[ "$(sha256sum "/tmp/lg-verified/$archive" | awk '{print $1}')" == "$digest" ]]
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$archive.sha256" --dir /tmp/lg-verified
+          grep -qx "$digest  $archive" "/tmp/lg-verified/$archive.sha256"
+          echo "dev release verified: $tag at $candidate (sha256 $digest)"
+
   release:
     needs: test
-    if: ${{ ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/dev') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

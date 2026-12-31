@@ -20,4 +20,4 @@ See `docs/compatibility-matrix.md`, `docs/isolation.md` and `ATTRIBUTION.md`.
 
 ## Releases
 
-Development versions use YYYY.MM.NN-dev.N and stable versions YYYY.MM.NN. Development releases are prereleases; stable promotion requires review of the exact main commit and an explicit release workflow dispatch. No production installation or deployment is performed by CI.
+Development versions use YYYY.MM.NN-dev.N and stable versions YYYY.MM.NN. Dev releases are stamped automatically by CI: each qualifying dev push (or approved dispatch) publishes the next unused dev prerelease tag and archives the exact stamped candidate, so no manual version bump is needed per cycle; an unchanged retry reuses its existing tag. Development releases are prereleases; stable promotion requires review of the exact main commit and an explicit release workflow dispatch. No production installation or deployment is performed by CI.
